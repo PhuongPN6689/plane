@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Eye } from "lucide-react";
 import { CloseIcon } from "@plane/propel/icons";
 // ui
 import { Tooltip } from "@plane/propel/tooltip";
@@ -100,11 +100,35 @@ export const IssueAttachmentsDetail = observer(function IssueAttachmentsDetail(p
           </div>
         </Link>
 
-        {!disabled && (
-          <button type="button" onClick={() => setIsDeleteIssueAttachmentModalOpen(true)}>
-            <CloseIcon className="h-4 w-4 text-secondary hover:text-primary" />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="flex h-8 w-8 items-center justify-center rounded text-secondary transition-colors hover:bg-surface-2 hover:text-primary"
+            onClick={() => {
+              const event = new CustomEvent("open-file-preview", {
+                detail: {
+                  src: fileURL,
+                  name: fileName,
+                  size: attachment.attributes.size,
+                },
+              });
+              window.dispatchEvent(event);
+            }}
+            title="View file"
+          >
+            <Eye className="h-4 w-4" />
           </button>
-        )}
+          {!disabled && (
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded text-secondary transition-colors hover:bg-danger-subtle hover:text-danger-primary"
+              onClick={() => setIsDeleteIssueAttachmentModalOpen(true)}
+              title="Delete attachment"
+            >
+              <CloseIcon className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
     </>
   );

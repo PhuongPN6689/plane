@@ -7,6 +7,7 @@
 import { observer } from "mobx-react";
 
 import { useTranslation } from "@plane/i18n";
+import { Eye } from "lucide-react";
 import { TrashIcon } from "@plane/propel/icons";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { TIssueServiceType } from "@plane/types";
@@ -87,6 +88,23 @@ export const IssueAttachmentsListItem = observer(function IssueAttachmentsListIt
             )}
 
             <CustomMenu ellipsis closeOnSelect placement="bottom-end" disabled={disabled}>
+              <CustomMenu.MenuItem
+                onClick={() => {
+                  const event = new CustomEvent("open-file-preview", {
+                    detail: {
+                      src: fileURL,
+                      name: `${fileName}.${fileExtension}`,
+                      size: attachment.attributes.size,
+                    },
+                  });
+                  window.dispatchEvent(event);
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <Eye className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>{t("common.actions.view_file") || "View file"}</span>
+                </div>
+              </CustomMenu.MenuItem>
               <CustomMenu.MenuItem
                 onClick={() => {
                   toggleDeleteAttachmentModal(attachmentId);

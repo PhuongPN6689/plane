@@ -24,14 +24,15 @@ import globalStyles from "@/styles/globals.css?url";
 import type { Route } from "./+types/root";
 // components
 import { LogoSpinner } from "@/components/common/logo-spinner";
+import { FilePreviewModal } from "@/components/common/file-preview-modal";
 // local
 import { CustomErrorComponent } from "./error";
 import { AppProvider } from "./provider";
 // fonts
-import "@fontsource-variable/inter";
+import "@fontsource-variable/inter"; // eslint-disable-line import/no-unassigned-import
 import interVariableWoff2 from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import "@fontsource/material-symbols-rounded";
-import "@fontsource/ibm-plex-mono";
+import "@fontsource/material-symbols-rounded"; // eslint-disable-line import/no-unassigned-import
+import "@fontsource/ibm-plex-mono"; // eslint-disable-line import/no-unassigned-import
 
 const APP_TITLE = "Plane | Simple, extensible, open-source project management tool.";
 
@@ -127,6 +128,7 @@ export default function Root() {
         <main className="relative h-full w-full overflow-hidden">
           <Outlet />
         </main>
+        <FilePreviewModal />
       </div>
     </AppProvider>
   );

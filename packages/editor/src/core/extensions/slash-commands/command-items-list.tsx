@@ -23,6 +23,7 @@ import {
   Smile,
   Table,
   TextQuote,
+  Paperclip,
 } from "lucide-react";
 // constants
 import { COLORS_LIST } from "@/constants/common";
@@ -37,6 +38,7 @@ import {
   toggleTextColor,
   toggleBackgroundColor,
   insertImage,
+  insertAttachment,
   insertCallout,
   setText,
   openEmojiPicker,
@@ -302,6 +304,20 @@ export const getSlashCommandFilteredSections =
       });
     }
 
+    if (!disabledExtensions?.includes("attachment")) {
+      internalAdditionalOptions.push({
+        commandKey: "attachment",
+        key: "attachment",
+        title: "File",
+        icon: <Paperclip className="size-3.5" />,
+        description: "Upload a file",
+        searchTerms: ["file", "attachment", "upload", "media"],
+        command: ({ editor, range }: CommandProps) => insertAttachment({ editor, event: "insert", range }),
+        section: "general",
+        pushAfter: "image",
+      });
+    }
+
     [
       ...internalAdditionalOptions,
       ...(externalAdditionalOptions ?? []),
@@ -319,19 +335,20 @@ export const getSlashCommandFilteredSections =
       }
     });
 
-    const filteredSlashSections = SLASH_COMMAND_SECTIONS.map((section) => ({
-      ...section,
-      items: section.items.filter((item) => {
-        if (typeof query !== "string") return;
+    const filteredSlashSections = SLASH_COMMAND_SECTIONS.map((section) =>
+      Object.assign({}, section, {
+        items: section.items.filter((item) => {
+          if (typeof query !== "string") return;
 
-        const lowercaseQuery = query.toLowerCase();
-        return (
-          item.title.toLowerCase().includes(lowercaseQuery) ||
-          item.description.toLowerCase().includes(lowercaseQuery) ||
-          item.searchTerms.some((t) => t.includes(lowercaseQuery))
-        );
-      }),
-    }));
+          const lowercaseQuery = query.toLowerCase();
+          return (
+            item.title.toLowerCase().includes(lowercaseQuery) ||
+            item.description.toLowerCase().includes(lowercaseQuery) ||
+            item.searchTerms.some((t) => t.includes(lowercaseQuery))
+          );
+        }),
+      })
+    );
 
     return filteredSlashSections.filter((s) => s.items.length !== 0);
   };

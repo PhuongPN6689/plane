@@ -33,7 +33,10 @@ export const DropHandlerPlugin = (props: Props): Plugin => {
           event.preventDefault();
           const files = Array.from(event.clipboardData.files);
           const acceptedFiles = files.filter(
-            (f) => ACCEPTED_IMAGE_MIME_TYPES.includes(f.type) || ACCEPTED_ATTACHMENT_MIME_TYPES.includes(f.type)
+            (f) =>
+              ACCEPTED_IMAGE_MIME_TYPES.includes(f.type) ||
+              ACCEPTED_ATTACHMENT_MIME_TYPES.includes(f.type) ||
+              f.type === ""
           );
 
           if (acceptedFiles.length) {
@@ -62,7 +65,10 @@ export const DropHandlerPlugin = (props: Props): Plugin => {
           event.preventDefault();
           const files = Array.from(event.dataTransfer.files);
           const acceptedFiles = files.filter(
-            (f) => ACCEPTED_IMAGE_MIME_TYPES.includes(f.type) || ACCEPTED_ATTACHMENT_MIME_TYPES.includes(f.type)
+            (f) =>
+              ACCEPTED_IMAGE_MIME_TYPES.includes(f.type) ||
+              ACCEPTED_ATTACHMENT_MIME_TYPES.includes(f.type) ||
+              f.type === ""
           );
 
           if (acceptedFiles.length) {
@@ -117,7 +123,7 @@ export const insertFilesSafely = async (args: InsertFilesSafelyArgs) => {
         else throw new Error("Wrong file type passed");
       } else {
         if (ACCEPTED_IMAGE_MIME_TYPES.includes(file.type)) fileType = "image";
-        else if (ACCEPTED_ATTACHMENT_MIME_TYPES.includes(file.type)) fileType = "attachment";
+        else fileType = "attachment";
       }
       // insert file depending on the type at the current position
       if (fileType === "image" && !disabledExtensions?.includes("image")) {
@@ -127,6 +133,11 @@ export const insertFilesSafely = async (args: InsertFilesSafelyArgs) => {
           event,
         });
       } else if (fileType === "attachment") {
+        editor.commands.insertAttachmentComponent({
+          file,
+          pos,
+          event,
+        });
       }
     } catch (error) {
       console.error(`Error while ${event}ing file:`, error);
