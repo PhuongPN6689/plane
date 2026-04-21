@@ -8,12 +8,15 @@ import type { Editor, NodeViewProps } from "@tiptap/core";
 import type { DragEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
 // helpers
-import type { EFileError } from "@/helpers/file";
-import { isFileValid } from "@/helpers/file";
+import { EFileError, isFileValid } from "@/helpers/file";
 // plugins
 import { insertFilesSafely } from "@/plugins/drop";
 // types
 import type { TEditorCommands } from "@/types";
+
+const handleFileReaderError = () => {
+  console.error("Error reading file");
+};
 
 type TUploaderArgs = {
   acceptedMimeTypes: string[];
@@ -56,16 +59,15 @@ export const useUploader = (args: TUploaderArgs) => {
       try {
         if (loadFileFromFileSystem) {
           const reader = new FileReader();
-          reader.onload = () => {
+          const loadHandler = () => {
             if (reader.result) {
               loadFileFromFileSystem(reader.result as string);
             } else {
               console.error("Failed to read the file: reader.result is null");
             }
           };
-          reader.onerror = () => {
-            console.error("Error reading file");
-          };
+          reader.addEventListener("load", loadHandler, { once: true });
+          reader.addEventListener("error", handleFileReaderError, { once: true });
           reader.readAsDataURL(file);
         }
         const url = await editorCommand(file);
@@ -74,8 +76,18 @@ export const useUploader = (args: TUploaderArgs) => {
           throw new Error("Something went wrong while uploading the file.");
         }
         onUpload(url, file);
-      } catch {
-        console.error("useFileUpload: Error in uploading file");
+      } catch (error: unknown) {
+        // Extract the error message from the server response or fallback to a generic message
+        let errorMessage = "Upload failed. Please try again.";
+        if (error instanceof Error) {
+          errorMessage = error.message;
+        } else if (typeof error === "object" && error !== null) {
+          const maybePlaneError = error as { error?: string; message?: string };
+          errorMessage = maybePlaneError.error ?? maybePlaneError.message ?? errorMessage;
+        }
+        console.error("useFileUpload: Error in uploading file:", errorMessage);
+        // Notify the user via the same error callback used for invalid files
+        onInvalidFile(EFileError.INVALID_FILE_TYPE, file, errorMessage);
       } finally {
         handleProgressStatus?.(false);
         setIsUploading(false);

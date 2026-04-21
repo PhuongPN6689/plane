@@ -32,12 +32,17 @@ export type CustomAttachmentExtensionOptions = {
   getAttachmentDownloadSource: TFileHandler["getAssetDownloadSrc"];
   getAttachmentSource: TFileHandler["getAssetSrc"];
   restoreAttachment: TFileHandler["restore"];
+  confirmRemoveAttachment?: (props: {
+    attachmentId: string;
+    attachmentName?: string | null;
+    onConfirm: () => void;
+  }) => void;
   uploadAttachment?: TFileHandler["upload"];
   HTMLAttributes?: Record<string, any>;
 };
 
 export type CustomAttachmentExtensionStorage = {
-  fileMap: Map<string, { file?: File; event: "insert" | "drop" }>;
+  fileMap: Map<string, { file?: File; event: "insert" | "drop"; hasOpenedFileInputOnce?: boolean }>;
   deletedAttachmentSet: Map<string, boolean>;
   maxFileSize: number;
 };

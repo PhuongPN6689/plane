@@ -24,6 +24,7 @@ import globalStyles from "@/styles/globals.css?url";
 import type { Route } from "./+types/root";
 // components
 import { LogoSpinner } from "@/components/common/logo-spinner";
+import { EditorAttachmentRemoveModal } from "@/components/common/editor-attachment-remove-modal";
 import { FilePreviewModal } from "@/components/common/file-preview-modal";
 // local
 import { CustomErrorComponent } from "./error";
@@ -129,6 +130,7 @@ export default function Root() {
           <Outlet />
         </main>
         <FilePreviewModal />
+        <EditorAttachmentRemoveModal />
       </div>
     </AppProvider>
   );

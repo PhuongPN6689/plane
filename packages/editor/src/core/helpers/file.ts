@@ -25,7 +25,8 @@ export const isFileValid = (args: TArgs): boolean => {
     return false;
   }
 
-  if (!acceptedMimeTypes.includes(file.type)) {
+  // Allow uploading if MIME type is unknown (empty) — backend will validate
+  if (file.type && !acceptedMimeTypes.includes(file.type)) {
     onError(EFileError.INVALID_FILE_TYPE, "Invalid file type.");
     return false;
   }

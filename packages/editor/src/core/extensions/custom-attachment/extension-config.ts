@@ -25,6 +25,7 @@ export const CustomAttachmentExtensionConfig = Node.create<CustomAttachmentExten
       getAttachmentDownloadSource: async (src: string) => src,
       getAttachmentSource: async (src: string) => src,
       restoreAttachment: async () => {},
+      confirmRemoveAttachment: undefined,
       uploadAttachment: undefined,
       HTMLAttributes: {
         class: "attachment-component",

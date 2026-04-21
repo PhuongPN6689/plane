@@ -10,6 +10,36 @@ import { fileTypeFromBuffer } from "file-type";
 import type { TFileMetaDataLite, TFileSignedURLResponse } from "@plane/types";
 import { DANGEROUS_EXTENSIONS } from "@plane/constants";
 
+const MIME_TYPE_FALLBACK_BY_EXTENSION: Record<string, string> = {
+  c: "text/x-csrc",
+  cpp: "text/x-c++src",
+  css: "text/css",
+  csv: "text/csv",
+  go: "text/x-go",
+  h: "text/x-csrc",
+  html: "text/html",
+  java: "text/x-java-source",
+  js: "text/javascript",
+  json: "application/json",
+  jsx: "text/javascript",
+  md: "text/markdown",
+  markdown: "text/markdown",
+  php: "text/x-php",
+  py: "text/x-python",
+  rb: "text/x-ruby",
+  rs: "text/x-rust",
+  sh: "text/x-shellscript",
+  sql: "text/x-sql",
+  svg: "image/svg+xml",
+  toml: "application/toml",
+  ts: "text/plain",
+  tsx: "text/plain",
+  txt: "text/plain",
+  xml: "application/xml",
+  yaml: "text/yaml",
+  yml: "text/yaml",
+};
+
 /**
  * @description Filename validation - checks for double extensions and dangerous patterns
  * @param {string} filename
@@ -48,6 +78,11 @@ const validateFilename = (filename: string): string | null => {
 
   return null;
 };
+
+const getExtensionFromFilename = (filename: string): string => filename.split(".").pop()?.toLowerCase() || "";
+
+const getMimeTypeFallbackFromExtension = (filename: string): string =>
+  MIME_TYPE_FALLBACK_BY_EXTENSION[getExtensionFromFilename(filename)] || "";
 
 /**
  * @description from the provided signed URL response, generate a payload to be used to upload the file
@@ -108,12 +143,18 @@ const validateAndDetectFileType = async (file: File): Promise<string> => {
 };
 
 /**
- * @description returns the necessary file meta data to upload a file
+ * @description returns the necessary file meta data to upload a file.
+ * Priority: magic-byte detection > browser-provided MIME > empty string
  * @param {File} file
  * @returns {Promise<TFileMetaDataLite>} payload with file info
  */
 export const getFileMetaDataForUpload = async (file: File): Promise<TFileMetaDataLite> => {
-  const fileType = await validateAndDetectFileType(file);
+  // Try magic-byte detection first (most accurate, prevents MIME spoofing)
+  const detectedType = await validateAndDetectFileType(file);
+  const extensionFallbackType = getMimeTypeFallbackFromExtension(file.name);
+  // Fallback to browser-provided MIME type (reliable for standard file types
+  // like PDF, Office docs that file-type may not always detect)
+  const fileType = detectedType || file.type || extensionFallbackType || "";
   return {
     name: file.name,
     size: file.size,

@@ -43,6 +43,17 @@ export const useEditorConfig = () => {
           const res = await fileService.checkIfAssetExists(workspaceSlug, assetId);
           return res?.exists ?? false;
         },
+        confirmRemoveAttachment: ({ attachmentId, attachmentName, onConfirm }) => {
+          window.dispatchEvent(
+            new CustomEvent("open-editor-attachment-remove-confirm", {
+              detail: {
+                attachmentId,
+                attachmentName,
+                onConfirm,
+              },
+            })
+          );
+        },
         delete: async (src: string) => {
           if (src?.startsWith("http")) {
             await fileService.deleteOldWorkspaceAsset(workspaceId, src);

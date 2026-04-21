@@ -11,6 +11,11 @@ export type TFileHandler = {
   assetsUploadStatus: Record<string, number>; // blockId => progress percentage
   cancel: () => void;
   checkIfAssetExists: (assetId: string) => Promise<boolean>;
+  confirmRemoveAttachment?: (props: {
+    attachmentId: string;
+    attachmentName?: string | null;
+    onConfirm: () => void;
+  }) => void;
   delete: (assetSrc: string) => Promise<void>;
   getAssetDownloadSrc: (path: string) => Promise<string>;
   getAssetSrc: (path: string) => Promise<string>;

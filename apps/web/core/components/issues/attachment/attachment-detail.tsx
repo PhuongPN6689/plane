@@ -108,7 +108,7 @@ export const IssueAttachmentsDetail = observer(function IssueAttachmentsDetail(p
               const event = new CustomEvent("open-file-preview", {
                 detail: {
                   src: fileURL,
-                  name: fileName,
+                  name: `${fileName}.${fileExtension}`,
                   size: attachment.attributes.size,
                 },
               });

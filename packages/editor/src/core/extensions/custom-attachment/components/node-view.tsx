@@ -6,15 +6,18 @@
 
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
-import { FileIcon, Download, Eye, Loader2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { FileIcon, Download, Eye, GripVertical, Loader2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// constants
+import { ACCEPTED_ATTACHMENT_MIME_TYPES } from "@/constants/config";
 // utils
 import { cn, convertBytesToSize } from "@plane/utils";
 // hooks
 import { useUploader, useDropZone, uploadFirstFileAndInsertRemaining } from "@/hooks/use-file-upload";
 // local imports
 import { ECustomAttachmentAttributeNames, ECustomAttachmentStatus } from "../types";
-import { getImageComponentImageFileMap } from "../../custom-image/utils";
+
+const getAttachmentComponentFileMap = (editor: NodeViewProps["editor"]) => editor.storage.attachmentComponent?.fileMap;
 
 export const CustomAttachmentNodeView = (props: NodeViewProps) => {
   const { editor, node, getPos, updateAttributes, selected, extension } = props;
@@ -24,9 +27,12 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasTriggeredFilePickerRef = useRef(false);
   const hasTriedUploadingOnMountRef = useRef(false);
+  // states
+  const [resolvedSrc, setResolvedSrc] = useState<string>("");
+  const [resolvedDownloadSrc, setResolvedDownloadSrc] = useState<string>("");
 
   // derived values
-  const attachmentFileMap = useMemo(() => getImageComponentImageFileMap(editor), [editor]);
+  const attachmentFileMap = useMemo(() => getAttachmentComponentFileMap(editor), [editor]);
   const isTouchDevice = !!editor.storage.utility.isTouchDevice;
 
   const onUpload = useCallback(
@@ -60,10 +66,11 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
   );
 
   const { isUploading, uploadFile } = useUploader({
-    acceptedMimeTypes: [], // handled by validator
+    acceptedMimeTypes: ACCEPTED_ATTACHMENT_MIME_TYPES,
     editorCommand: uploadAttachmentEditorCommand,
     handleProgressStatus,
-    maxFileSize: extension.storage.maxFileSize,
+    maxFileSize:
+      (editor.storage.attachmentComponent as { maxFileSize?: number } | undefined)?.maxFileSize ?? 5 * 1024 * 1024,
     onInvalidFile: (_error, _file, message) => alert(message),
     onUpload,
   });
@@ -116,8 +123,92 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
 
   const isUploadingState = status === ECustomAttachmentStatus.UPLOADING || isUploading;
 
+  useEffect(() => {
+    if (!src) {
+      setResolvedSrc("");
+      setResolvedDownloadSrc("");
+      return;
+    }
+
+    let isCancelled = false;
+
+    const resolveAttachmentSources = async () => {
+      try {
+        const [previewUrl, downloadUrl] = await Promise.all([
+          extension.options.getAttachmentSource?.(src),
+          extension.options.getAttachmentDownloadSource?.(src),
+        ]);
+
+        if (isCancelled) return;
+
+        setResolvedSrc(previewUrl ?? "");
+        setResolvedDownloadSrc(downloadUrl ?? previewUrl ?? "");
+      } catch (error) {
+        if (isCancelled) return;
+        console.error("Error resolving attachment source:", error);
+        setResolvedSrc("");
+        setResolvedDownloadSrc("");
+      }
+    };
+
+    void resolveAttachmentSources();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [src, extension.options]);
+
+  const handlePreview = useCallback(() => {
+    const previewSource = resolvedSrc || resolvedDownloadSrc;
+    if (!previewSource) return;
+
+    const event = new CustomEvent("open-file-preview", {
+      detail: {
+        downloadSrc: resolvedDownloadSrc || previewSource,
+        name,
+        size,
+        src: previewSource,
+      },
+    });
+    window.dispatchEvent(event);
+  }, [name, resolvedDownloadSrc, resolvedSrc, size]);
+
+  const handleDownload = useCallback(() => {
+    const downloadSource = resolvedDownloadSrc || resolvedSrc;
+    if (!downloadSource) return;
+
+    window.open(downloadSource, "_blank", "noopener,noreferrer");
+  }, [resolvedDownloadSrc, resolvedSrc]);
+
+  const handleRemove = useCallback(() => {
+    const pos = getPos();
+    if (typeof pos !== "number") return;
+
+    const deleteAttachmentNode = () => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange({
+          from: pos,
+          to: pos + node.nodeSize,
+        })
+        .run();
+    };
+
+    if (extension.options.confirmRemoveAttachment) {
+      extension.options.confirmRemoveAttachment({
+        attachmentId: id ?? "",
+        attachmentName: name,
+        onConfirm: deleteAttachmentNode,
+      });
+      return;
+    }
+
+    deleteAttachmentNode();
+  }, [editor, extension.options, getPos, id, name, node.nodeSize]);
+
   return (
-    <NodeViewWrapper className="my-2">
+    <NodeViewWrapper className="editor-attachment-component my-2">
       <div
         className={cn(
           "group hover:border-accent-primary relative flex items-center gap-3 rounded-lg border border-subtle bg-surface-2 p-3 transition-all",
@@ -130,6 +221,17 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
         onDragOver={onDragEnter}
         onDragLeave={onDragLeave}
       >
+        {editor.isEditable && (
+          <button
+            type="button"
+            className="flex h-8 w-8 shrink-0 cursor-grab items-center justify-center rounded text-secondary transition-colors hover:bg-surface-1 hover:text-primary active:cursor-grabbing"
+            data-drag-handle
+            title="Drag to move"
+          >
+            <GripVertical size={18} />
+          </button>
+        )}
+
         <div className="flex h-10 w-10 items-center justify-center rounded bg-surface-1 text-secondary group-hover:text-accent-primary">
           <FileIcon size={24} />
         </div>
@@ -147,7 +249,7 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
               <button
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded text-secondary transition-colors hover:bg-surface-1 hover:text-primary"
-                onClick={() => window.open(src, "_blank")}
+                onClick={handleDownload}
                 title="Download"
               >
                 <Download size={18} />
@@ -155,10 +257,7 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
               <button
                 type="button"
                 className="flex h-8 w-8 items-center justify-center rounded text-secondary transition-colors hover:bg-surface-1 hover:text-primary"
-                onClick={() => {
-                  const event = new CustomEvent("open-file-preview", { detail: { src, name, size } });
-                  window.dispatchEvent(event);
-                }}
+                onClick={handlePreview}
                 title="Preview"
               >
                 <Eye size={18} />
@@ -178,7 +277,7 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
             <button
               type="button"
               className="flex h-8 w-8 items-center justify-center rounded text-secondary transition-colors hover:bg-danger-subtle hover:text-danger-primary"
-              onClick={() => editor.commands.deleteNode(node.type.name)}
+              onClick={handleRemove}
               title="Remove"
             >
               <X size={16} />
@@ -186,7 +285,15 @@ export const CustomAttachmentNodeView = (props: NodeViewProps) => {
           )}
         </div>
 
-        <input type="file" ref={fileInputRef} className="hidden" onChange={onFileChange} />
+        <input
+          type="file"
+          ref={fileInputRef}
+          className="hidden"
+          onChange={onFileChange}
+          onClick={(event) => {
+            event.currentTarget.value = "";
+          }}
+        />
       </div>
     </NodeViewWrapper>
   );

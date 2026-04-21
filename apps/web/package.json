@@ -46,9 +46,11 @@
     "date-fns": "^4.1.0",
     "emoji-picker-react": "^4.5.16",
     "export-to-csv": "^1.4.0",
+    "highlight.js": "^11.8.0",
     "isbot": "^5.1.31",
     "lodash-es": "catalog:",
     "lucide-react": "catalog:",
+    "mammoth": "^1.12.0",
     "mobx": "catalog:",
     "mobx-react": "catalog:",
     "mobx-utils": "catalog:",
@@ -70,7 +72,8 @@
     "smooth-scroll-into-view-if-needed": "^2.0.2",
     "swr": "catalog:",
     "use-font-face-observer": "^1.2.2",
-    "uuid": "catalog:"
+    "uuid": "catalog:",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@plane/tailwind-config": "workspace:*",

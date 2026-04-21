@@ -11,7 +11,6 @@ import { ACCEPTED_ATTACHMENT_MIME_TYPES } from "@/constants/config";
 // helpers
 import { isFileValid } from "@/helpers/file";
 import { insertEmptyParagraphAtNodeBoundaries } from "@/helpers/insert-empty-paragraph-at-node-boundary";
-import { getImageComponentImageFileMap } from "../custom-image/utils";
 // types
 import type { TFileHandler } from "@/types";
 // local imports
@@ -31,7 +30,7 @@ type Props = {
 
 export function CustomAttachmentExtension(props: Props) {
   const { fileHandler, isEditable } = props;
-  const { getAssetSrc, getAssetDownloadSrc, restore: restoreAttachmentFn } = fileHandler;
+  const { getAssetSrc, getAssetDownloadSrc, restore: restoreAttachmentFn, confirmRemoveAttachment } = fileHandler;
 
   return CustomAttachmentExtensionConfig.extend<CustomAttachmentExtensionOptions, CustomAttachmentExtensionStorage>({
     selectable: isEditable,
@@ -44,6 +43,7 @@ export function CustomAttachmentExtension(props: Props) {
         getAttachmentDownloadSource: getAssetDownloadSrc,
         getAttachmentSource: getAssetSrc,
         restoreAttachment: restoreAttachmentFn,
+        confirmRemoveAttachment,
         uploadAttachment: upload,
       };
     },
@@ -68,7 +68,7 @@ export function CustomAttachmentExtension(props: Props) {
               !isFileValid({
                 acceptedMimeTypes: ACCEPTED_ATTACHMENT_MIME_TYPES,
                 file: commandProps.file,
-                maxFileSize: this.storage.maxFileSize,
+                maxFileSize: this.storage.maxFileSize || 5 * 1024 * 1024,
                 onError: (_error, message) => alert(message),
               })
             ) {
@@ -76,16 +76,16 @@ export function CustomAttachmentExtension(props: Props) {
             }
 
             const fileId = uuidv4();
-            const imageComponentImageFileMap = getImageComponentImageFileMap(this.editor);
+            const attachmentComponentFileMap = this.storage.fileMap;
 
-            if (imageComponentImageFileMap) {
+            if (attachmentComponentFileMap) {
               if (commandProps?.event === "drop" && commandProps.file) {
-                imageComponentImageFileMap.set(fileId, {
+                attachmentComponentFileMap.set(fileId, {
                   file: commandProps.file,
                   event: commandProps.event,
                 });
               } else if (commandProps.event === "insert") {
-                imageComponentImageFileMap.set(fileId, {
+                attachmentComponentFileMap.set(fileId, {
                   event: commandProps.event,
                   hasOpenedFileInputOnce: false,
                 });
